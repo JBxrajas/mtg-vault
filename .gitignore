@@ -16,3 +16,6 @@ coverage/
 /apps/api/index.js
 test-results/
 playwright-report/
+
+# Python caches written by the BMad scripts
+__pycache__/

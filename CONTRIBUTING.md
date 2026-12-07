@@ -24,7 +24,21 @@ A second `PreToolUse` hook (`.claude/hooks/vercel-deploy-guard.sh`) runs before 
 
 ### Project skills (Claude Code)
 
-`.claude/skills/` also holds the project's own workflows for Claude Code, one `SKILL.md` each: `ship-pr` (branch, Conventional Commit, PR, CI, squash-merge), `db-migration` (schema change, applying the migration to production before the API that needs it), `catalog-import` (the Scryfall import and the art index, and how to read their failures) and `new-ui-feature` (messages in both languages, tests, layout check, docs). The `neon-*` folders are vendored copies of Neon's skills. The skills restate the rules on this page; if they disagree, this page wins and the skill should be fixed.
+`.claude/skills/` also holds the project's own workflows for Claude Code, one `SKILL.md` each: `ship-pr` (branch, Conventional Commit, PR, CI, squash-merge), `db-migration` (schema change, applying the migration to production before the API that needs it), `catalog-import` (the Scryfall import and the art index, and how to read their failures) and `new-ui-feature` (messages in both languages, tests, layout check, docs). `neon-postgres` and `neon-postgres-branches` are vendored copies of Neon's skills, and the `bmad*` and `bmod*` folders are the installed BMad Method (below). The skills restate the rules on this page; if they disagree, this page wins and the skill should be fixed.
+
+### BMad Method and project agents
+
+[BMad Method](https://docs.bmad-method.org) 7.2.1 is installed for Claude Code (skills in `.claude/skills/`, configuration in `_bmad/`). It needs Node 22 and [`uv`](https://docs.astral.sh/uv/). Run `/bmad` to ask what to do next.
+
+| Size of the change | Path |
+|---|---|
+| Small fix or tweak | `/bmad-build` with a description, or just ask |
+| A screen or flow is reshaped | `/bmad-agent-ux-designer` first, then `/bmad-build` |
+| Several stories | `/bmad-agent-pm` (open product questions), `/bmad-agent-po` (stories), `/bmad-build` per story, `/bmad-retrospective` at the end |
+
+Planning documents go to `_bmad-output/` (committed). Never edit the installed skill files: project rules live in `_bmad/custom/rules.toml` and survive updates. Update with `npx bmad-method update`.
+
+The project's own subagents are in `.claude/agents/`: `ux-auditor` (screenshots and findings), `ui-reviewer` (checks a UI change before the PR) and `player-tester` (rehearses the user's side). The UI rules are in [docs/design.md](docs/design.md) and audits in [docs/ux/](docs/ux/).
 
 ## Branches
 
