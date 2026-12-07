@@ -45,6 +45,12 @@ Themes: system by default, or forced with `data-theme`. `data-bg` tints the page
 - Toggles use `aria-pressed`; every icon-only button has a label.
 - Focus is the 3 px `--primary` outline; do not remove it.
 
+## Lists and sheets
+
+- A long list of cards is **one line per card** (picture, name, a few facts) or a **gallery**, never a block of controls per card.
+- Everything that acts on one item goes in its **sheet** (`DeckSheet`): from the bottom on a phone, centered on a computer, closed by Escape, the × or a tap outside. The destructive action is last and apart, and can be undone.
+- On a phone, rarely used tools go behind one **⋯** button so the content starts on the first screen.
+
 ## Layout
 
 - Bottom navigation below 720 px, top navigation from 720 px.

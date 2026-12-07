@@ -5,13 +5,17 @@ test.beforeEach(async ({ page }) => {
   await mockApi(page, commanderDeck());
 });
 
+// The commander bar is the computer's; a phone has a compact header instead.
+const onlyDesktop = (project: string) => test.skip(project !== "desktop", "the commander bar is not on a phone");
+
 test("the page does not scroll sideways", async ({ page }) => {
   await page.goto("/#/decks/d1");
-  await expect(page.getByRole("region", { name: "Deck commander" })).toBeVisible();
+  await expect(page.locator(".deck-line").first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("the commander bar stays in view below the top bar while the deck scrolls", async ({ page }) => {
+test("the commander bar stays in view below the top bar while the deck scrolls", async ({ page }, info) => {
+  onlyDesktop(info.project.name);
   await page.goto("/#/decks/d1");
   const bar = page.getByRole("region", { name: "Deck commander" });
   await expect(bar).toBeVisible();
@@ -34,52 +38,66 @@ test("the commander bar stays in view below the top bar while the deck scrolls",
   expect(covered).toBe(false);
 });
 
-test("the commander bar is still there on the other board tabs", async ({ page }) => {
+test("the commander bar is still there on the other board tabs", async ({ page }, info) => {
+  onlyDesktop(info.project.name);
   await page.goto("/#/decks/d1");
   await page.getByRole("button", { name: /Sideboard/ }).click();
   await expect(page.getByRole("region", { name: "Deck commander" })).toContainText("Iroh, Grand Lotus");
 });
 
-test("a card can be enlarged: by hovering on a computer, with a button next to the image on a phone", async ({ page }, info) => {
+test("on a phone the cards start on the first screen, and a tap opens the card's sheet", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "the phone layout");
   await page.goto("/#/decks/d1");
-  const row = page.locator(".deck-row", { hasText: "Filler 0" });
-  await expect(row).toBeVisible();
-  const enlarge = row.getByRole("button", { name: "Enlarge Filler 0" });
+  await expect(page.locator(".deck-compact")).toContainText("Iroh, Grand Lotus");
+  const first = page.locator(".deck-line").first();
+  // Before this layout the first card started about 700 px down.
+  expect((await first.boundingBox())!.y).toBeLessThan(420);
+  // A long name keeps its own line: cost and badge are under it, not beside it.
+  const name = (await page.locator(".line-name").first().boundingBox())!;
+  expect(await page.locator(".line-name").first().evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect(name.width).toBeGreaterThan(200);
+  expect((await page.locator(".line-open").first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
-  if (info.project.name === "phone") {
-    await expect(enlarge).toBeVisible(); // no hover on a phone: the button is always there
-    await enlarge.click();
-    const big = page.getByRole("dialog", { name: "Filler 0" }).locator("img");
-    await expect(big).toBeVisible();
-    const box = (await big.boundingBox())!;
-    expect(box.width).toBeGreaterThan(250);
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(390);
-  } else {
-    await row.evaluate((el) => el.scrollIntoView({ block: "center" })); // clear of the sticky bars
-    await row.locator(".thumb-wrap > img").first().hover();
-    await row.getByRole("button", { name: "Enlarge Filler 0" }).hover(); // the button overlaps the image: the preview stays
-    const floating = page.locator(".floating-preview");
-    await expect(floating).toBeVisible();
-    const box = (await floating.boundingBox())!;
-    expect(box.width).toBeGreaterThan(250);
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.y).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(1280);
-    expect(box.y + box.height).toBeLessThanOrEqual(800);
-
-    // Clicking the button opens the dialog and replaces the floating image: never two big cards at once.
-    await row.getByRole("button", { name: "Enlarge Filler 0" }).click();
-    await expect(page.getByRole("dialog", { name: "Filler 0" })).toBeVisible();
-    await expect(floating).toBeHidden();
-  }
+  await page.getByRole("button", { name: /^Filler 0, .* open/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Filler 0" });
+  const panel = (await sheet.locator(".sheet").boundingBox())!;
+  expect(panel.y + panel.height).toBeLessThanOrEqual(801);
+  expect(panel.width).toBeLessThanOrEqual(390);
+  await sheet.getByRole("button", { name: "Enlarge Filler 0" }).click();
+  await expect(page.locator(".preview-dialog img")).toBeVisible();
 });
 
-test("a group folds away and leaves the commander bar in place", async ({ page }) => {
+test("the gallery shows the cards three across on a phone and fits the window", async ({ page }, info) => {
   await page.goto("/#/decks/d1");
-  const rows = page.locator(".deck-row", { hasText: "Filler 0" });
+  await page.getByRole("button", { name: "Gallery" }).click();
+  const tiles = page.locator(".deck-gallery:visible").last().locator(".deck-tile");
+  const [a, b, c, d] = await Promise.all([0, 1, 2, 3].map(async (i) => (await tiles.nth(i).boundingBox())!));
+  if (info.project.name === "phone") {
+    expect(b!.y).toBe(a!.y);
+    expect(c!.y).toBe(a!.y);
+    expect(d!.y).toBeGreaterThan(a!.y);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("on a computer the card's picture grows on hover", async ({ page }, info) => {
+  onlyDesktop(info.project.name);
+  await page.goto("/#/decks/d1");
+  const row = page.locator(".deck-line", { hasText: "Filler 0" });
+  await row.evaluate((el) => el.scrollIntoView({ block: "center" })); // clear of the sticky bars
+  await row.locator(".thumb-wrap > img").first().hover();
+  const floating = page.locator(".floating-preview");
+  await expect(floating).toBeVisible();
+  const box = (await floating.boundingBox())!;
+  expect(box.width).toBeGreaterThan(250);
+  expect(box.x + box.width).toBeLessThanOrEqual(1280);
+  expect(box.y + box.height).toBeLessThanOrEqual(800);
+});
+
+test("a group folds away", async ({ page }) => {
+  await page.goto("/#/decks/d1");
+  const rows = page.locator(".deck-line", { hasText: "Filler 0" });
   await expect(rows).toBeVisible();
   await page.getByRole("button", { name: /^Creature/ }).click();
   await expect(rows).toBeHidden();
-  await expect(page.getByRole("region", { name: "Deck commander" })).toBeVisible();
 });

@@ -31,8 +31,10 @@ const screens: [string, (page: Page) => Promise<void>][] = [
   ["collection", async (page) => { await page.goto("/#/collection"); await page.locator(".stats").first().waitFor(); }],
   ["collection-filters", async (page) => { await page.goto("/#/collection"); await page.locator(".filters-toggle").click(); }],
   ["decks", async (page) => { await page.goto("/#/decks"); await page.locator("h1").first().waitFor(); }],
-  ["deck", async (page) => { await page.goto("/#/decks/d1"); await page.locator(".commander-bar").waitFor(); }],
-  ["deck-scrolled", async (page) => { await page.goto("/#/decks/d1"); await page.locator(".commander-bar").waitFor(); await page.mouse.wheel(0, 1400); }],
+  ["deck", async (page) => { await page.goto("/#/decks/d1"); await page.locator(".deck-main").waitFor(); }],
+  ["deck-scrolled", async (page) => { await page.goto("/#/decks/d1"); await page.locator(".deck-main").waitFor(); await page.mouse.wheel(0, 1400); }],
+  ["deck-gallery", async (page) => { await page.goto("/#/decks/d1"); await page.locator(".deck-view button").nth(1).click(); }],
+  ["deck-card-sheet", async (page) => { await page.goto("/#/decks/d1"); await page.locator(".line-open").first().click(); await page.locator(".sheet").waitFor(); }],
   ["scan", async (page) => void (await page.goto("/#/scan"))],
   ["appearance", async (page) => void (await page.goto("/#/appearance"))],
 ];

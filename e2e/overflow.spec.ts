@@ -28,7 +28,7 @@ for (const language of LANGUAGES) {
       test("deck with a commander", async ({ page }) => {
         await mockApi(page, commanderDeck());
         await page.goto("/#/decks/d1");
-        await expect(page.locator(".commander-bar")).toBeVisible();
+        await expect(page.locator(".deck-compact")).toBeVisible();
         expect(await fits(page)).toEqual({ scrolls: false, wide: [] });
       });
 
@@ -81,7 +81,8 @@ for (const language of LANGUAGES) {
       test("deck tools open", async ({ page }) => {
         await mockApi(page, commanderDeck());
         await page.goto("/#/decks/d1");
-        await page.locator(".import > summary").first().click();
+        await page.locator(".deck-compact-menu").click();
+        await page.locator(".sheet .import > summary").first().click();
         await expect(page.locator(".decklist textarea").first()).toBeVisible();
         expect(await fits(page)).toEqual({ scrolls: false, wide: [] });
       });
