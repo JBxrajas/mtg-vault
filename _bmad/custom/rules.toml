@@ -1,0 +1,19 @@
+# Project rules every BMad agent and workflow loads. Keep them short: the sources of truth are the files they point to.
+
+[[rules]]
+id = "mtg-vault-conventions"
+match = "bmad*"
+
+[rules.agent]
+persistent_facts = [
+  "Talk to the user in the language they write (Spanish); every file in the repository (docs, specs, tickets, code, commits, PR text) is written in English.",
+  "Follow CONTRIBUTING.md: tests and docs ship in the same change, new UI text goes in both apps/web/src/messages/en.ts and es.ts, work enters main only through a squash-merged pull request.",
+  "UI work follows docs/design.md and the latest audit in docs/ux/. The phone (390 px) comes first.",
+  "Use the project skills ship-pr, db-migration, catalog-import and new-ui-feature for those tasks. Deploys happen only through GitHub Actions; never write secrets; no destructive production operations unless asked.",
+]
+
+[rules.workflow]
+persistent_facts = [
+  "Repository artifacts are written in English; talk to the user in the language they write.",
+  "Follow CONTRIBUTING.md (tests and docs in the same change, both message catalogs) and, for UI work, docs/design.md.",
+]
