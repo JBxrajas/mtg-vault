@@ -1,6 +1,5 @@
 import {
   cardProblems,
-  colorWords,
   deckBoards,
   deckCount,
   deckFormatSchema,
@@ -8,7 +7,6 @@ import {
   groupByCategory,
   problemKey,
   type CardProblem,
-  type Color,
   type DeckBoard,
   type DeckCardEntry,
   type DeckDetail,
@@ -28,7 +26,11 @@ import { FoldOnPhone } from "./FoldOnPhone";
 import { DeckListTools } from "./DeckListTools";
 import { formatLabel } from "./DecksPage";
 import { useI18n } from "./i18n";
-import { DeckArtPicker } from "./DeckArtPicker";
+import { DeckCards, ownedBadge, type DeckCardsProps, type DeckView } from "./DeckCardList";
+import { DeckCardSheet } from "./DeckCardSheet";
+import { DeckPhoneHeader } from "./DeckPhoneHeader";
+import { DeckSheet } from "./DeckSheet";
+import { usePhone } from "./usePhone";
 import { ManaCost } from "./ManaCost";
 import { Tip } from "./Tip";
 import { useDebouncedValue } from "./useDebouncedValue";
@@ -40,11 +42,32 @@ const BOARD_KEY = {
   maybeboard: "board.maybeboard",
 } as const;
 
-/** "Owned" badge: whether the collection covers the copies the deck needs. */
-export function ownedBadge(card: Pick<DeckCardEntry, "owned" | "quantity">, t: ReturnType<typeof useI18n>["t"]) {
-  if (card.owned >= card.quantity) return { text: t("deck.owned"), enough: true };
-  return { text: t("deck.own", { owned: card.owned, needed: card.quantity }), enough: false };
+const VIEW_KEY = "mtg-vault.deckView";
+
+/** The way the cards are shown, remembered on this device. */
+function useDeckView() {
+  const [view, setView] = useState<DeckView>(() => {
+    try {
+      return localStorage.getItem(VIEW_KEY) === "gallery" ? "gallery" : "list";
+    } catch {
+      return "list";
+    }
+  });
+  const choose = (next: DeckView) => {
+    setView(next);
+    try {
+      localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      // Storage can be blocked: the choice then lasts while the page is open.
+    }
+  };
+  return [view, choose] as const;
 }
+
+/** How long the "Undo" offer stays after taking a card out. */
+const UNDO_MS = 8000;
+
+export { ownedBadge };
 
 export function DeckPage() {
   const { t } = useI18n();
@@ -58,6 +81,16 @@ export function DeckPage() {
     enabled: !!me,
   });
   const [tab, setTab] = useState<"main" | "sideboard" | "maybeboard">("main");
+  const phone = usePhone();
+  const [view, setView] = useDeckView();
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [menu, setMenu] = useState(false);
+  const [removed, setRemoved] = useState<DeckCardEntry | null>(null);
+  useEffect(() => {
+    if (!removed) return;
+    const timer = setTimeout(() => setRemoved(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [removed]);
 
   const store = (detail: DeckDetail) => {
     queryClient.setQueryData(["deck", deckId], detail);
@@ -74,6 +107,20 @@ export function DeckPage() {
   const chooseCommander = useMutation({
     mutationFn: (v: { oracleId: string; printingId: string | null }) =>
       addDeckCard(deckId, { oracleId: v.oracleId, board: "commander", quantity: 1, ...(v.printingId ? { printingId: v.printingId } : {}) }),
+    onSuccess: store,
+  });
+  // Moving is adding to the other board and then taking out of this one: if the second step fails the card is in
+  // both, never in neither.
+  const move = useMutation({
+    mutationFn: async (v: { card: DeckCardEntry; board: DeckBoard }) => {
+      const { oracleId, quantity, printingId } = v.card;
+      store(await addDeckCard(deckId, { oracleId, board: v.board, quantity, ...(printingId ? { printingId } : {}) }));
+      return setDeckCard(deckId, { oracleId, board: v.card.board, quantity: 0 });
+    },
+    onSuccess: store,
+  });
+  const restore = useMutation({
+    mutationFn: (v: { oracleId: string; board: DeckBoard; quantity: number; printingId?: string }) => addDeckCard(deckId, v),
     onSuccess: store,
   });
   const remove = useMutation({
@@ -108,33 +155,71 @@ export function DeckPage() {
   const { deck, cards } = data;
   const target = deckTargetSize(deck.format);
   const count = deckCount(cards);
-  const mutationError = setCard.error ?? addCard.error ?? chooseCommander.error;
-  const busy = setCard.isPending || addCard.isPending || chooseCommander.isPending;
+  const mutationError = setCard.error ?? addCard.error ?? chooseCommander.error ?? move.error;
+  const busy = setCard.isPending || addCard.isPending || chooseCommander.isPending || move.isPending;
   const isCommander = deck.format === "commander";
   const needsCommander = isCommander && !cards.some((c) => c.board === "commander");
   const problems = isCommander ? cardProblems(cards) : new Map<string, CardProblem[]>();
   const flat = (board: DeckBoard) => cards.filter((c) => c.board === board);
 
+  const keyOf = (c: DeckCardEntry) => `${c.oracleId}-${c.board}`;
+  const opened = cards.find((c) => keyOf(c) === openKey);
+  const setQuantity = (card: DeckCardEntry, quantity: number) => {
+    setCard.mutate(
+      { oracleId: card.oracleId, board: card.board, quantity },
+      quantity <= 0 ? { onSuccess: () => setRemoved(card) } : undefined,
+    );
+    if (quantity <= 0) setOpenKey(null);
+  };
+  const undo = () => {
+    if (!removed) return;
+    const { oracleId, board, quantity, printingId } = removed;
+    setRemoved(null);
+    // A commander goes back through the same call as choosing one.
+    if (board === "commander") chooseCommander.mutate({ oracleId, printingId });
+    else restore.mutate({ oracleId, board, quantity, ...(printingId ? { printingId } : {}) });
+  };
+
+  const listProps = {
+    view,
+    phone,
+    busy,
+    problems,
+    problemKey,
+    onOpen: (c: DeckCardEntry) => setOpenKey(keyOf(c)),
+    onSet: setQuantity,
+  };
+  const commanderBar = isCommander && (
+    <CommanderBar
+      cards={cards}
+      busy={busy}
+      partnerOnly={phone}
+      onChoose={(choice) => chooseCommander.mutate({ oracleId: choice.card.oracleId, printingId: choice.printingId })}
+    />
+  );
+  const tools = (
+    <div className="deck-tools">
+      <DeckSettings deckId={deckId} deck={deck} onDelete={() => remove.mutate()} deleting={remove.isPending} />
+      <DeckListTools deckId={deckId} deckName={deck.name} cards={cards} needsCommander={needsCommander} />
+    </div>
+  );
+
   return (
     <main className="page wide">
-      <DeckHero deck={deck} cards={cards} count={count} issues={problems.size} />
-      {mutationError && <p className="error">{mutationError.message}</p>}
-
-      {isCommander && (
-        <CommanderBar
-          cards={cards}
-          busy={busy}
-          onChoose={(choice) => chooseCommander.mutate({ oracleId: choice.card.oracleId, printingId: choice.printingId })}
-        />
+      {phone ? (
+        <DeckPhoneHeader deck={deck} cards={cards} count={count} issues={problems.size} onMenu={() => setMenu(true)} />
+      ) : (
+        <DeckHero deck={deck} cards={cards} count={count} issues={problems.size} />
       )}
+      {mutationError && <p className="error">{mutationError.message}</p>}
+      {restore.error && <p className="error">{restore.error.message}</p>}
 
-      <div className="deck-tools">
-        <DeckSettings deckId={deckId} deck={deck} onDelete={() => remove.mutate()} deleting={remove.isPending} />
-        <DeckListTools deckId={deckId} deckName={deck.name} cards={cards} needsCommander={needsCommander} />
-      </div>
+      {/* On a phone the header names the commander; only choosing one still needs room here. */}
+      {(!phone || needsCommander) && commanderBar}
+      {!phone && tools}
 
       <div className="deck-layout">
-      {deck.format === "commander" && (
+      {!phone && isCommander && (
         <aside className="deck-side">
           <FoldOnPhone title={t("deck.analysis")}>
             <DeckAnalysis cards={cards} />
@@ -160,29 +245,66 @@ export function DeckPage() {
         <Tip label={t("deck.boards.tip.label")}>{t("deck.boards.tip.text")}</Tip>
       </div>
 
+      <div className="segmented deck-view" role="group" aria-label={t("deck.view")}>
+        {(["list", "gallery"] as const).map((v) => (
+          <button key={v} type="button" className={view === v ? "on" : undefined} aria-pressed={view === v} onClick={() => setView(v)}>
+            {t(`deck.view.${v}`)}
+          </button>
+        ))}
+      </div>
+
       {tab === "main" ? (
-        <MainBoard cards={cards} busy={busy} problems={problems} onSet={(c, quantity) => setCard.mutate({ oracleId: c.oracleId, board: c.board, quantity })} onPrinting={(c, printingId) => setCard.mutate({ oracleId: c.oracleId, board: c.board, printingId })} />
+        <MainBoard {...listProps} cards={cards} />
       ) : (
-        <ul className="deck-rows">
-          {flat(tab).map((c) => (
-            <DeckRow key={`${c.oracleId}-${c.board}`} card={c} busy={busy} onSet={(quantity) => setCard.mutate({ oracleId: c.oracleId, board: c.board, quantity })} onPrinting={(printingId) => setCard.mutate({ oracleId: c.oracleId, board: c.board, printingId })} />
-          ))}
+        <>
+          <DeckCards {...listProps} cards={flat(tab)} />
           {flat(tab).length === 0 && <p className="hint">{t("deck.nothing", { board: t(BOARD_KEY[tab]).toLowerCase() })}</p>}
-        </ul>
+        </>
       )}
       </div>
       </div>
+
+      {menu && (
+        <DeckSheet label={t("deck.menu")} onClose={() => setMenu(false)}>
+          {deck.description && <p className="subtitle">{deck.description}</p>}
+          {!needsCommander && commanderBar}
+          {tools}
+          {isCommander && <DeckAnalysis cards={cards} />}
+        </DeckSheet>
+      )}
+      {opened && (
+        <DeckCardSheet
+          key={keyOf(opened)}
+          card={opened}
+          busy={busy}
+          problems={problems.get(problemKey(opened))}
+          moveTo={
+            opened.board === "commander"
+              ? []
+              : (["main", "sideboard", "maybeboard"] as const).filter((b) => b !== opened.board).map((b) => ({ board: b, label: t(BOARD_KEY[b]).toLowerCase() }))
+          }
+          onClose={() => setOpenKey(null)}
+          onSet={(quantity) => setQuantity(opened, quantity)}
+          onPrinting={(printingId) => setCard.mutate({ oracleId: opened.oracleId, board: opened.board, printingId })}
+          onMove={(board) => {
+            setOpenKey(null);
+            move.mutate({ card: opened, board });
+          }}
+        />
+      )}
+      {removed && (
+        <div className="undo-bar" role="status">
+          <span>{t("deck.removed", { name: removed.name })}</span>
+          <button type="button" onClick={undo}>
+            {t("deck.undo")}
+          </button>
+        </div>
+      )}
     </main>
   );
 }
 
-function MainBoard(props: {
-  cards: DeckCardEntry[];
-  busy: boolean;
-  problems: Map<string, CardProblem[]>;
-  onSet: (card: DeckCardEntry, quantity: number) => void;
-  onPrinting: (card: DeckCardEntry, printingId: string) => void;
-}) {
+function MainBoard(props: Omit<DeckCardsProps, "hidden">) {
   const { t } = useI18n();
   const groups = groupByCategory(props.cards);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -212,57 +334,11 @@ function MainBoard(props: {
               </button>
               {bad > 0 && !open && <span className="problem-count">{t("deck.problemsIn", { count: bad })}</span>}
             </h2>
-            <ul className="deck-rows" hidden={!open}>
-              {g.items.map((c) => (
-                <DeckRow key={`${c.oracleId}-${c.board}`} card={c} busy={props.busy} problems={props.problems.get(problemKey(c))} onSet={(quantity) => props.onSet(c, quantity)} onPrinting={(printingId) => props.onPrinting(c, printingId)} />
-              ))}
-            </ul>
+            <DeckCards {...props} cards={g.items} hidden={!open} />
           </section>
         );
       })}
     </div>
-  );
-}
-
-/** Problem parameters for the text: color letters become words ("R" → "Red"). */
-const readable = (p: CardProblem) =>
-  typeof p.params.colors === "string" ? { ...p.params, colors: colorWords(p.params.colors.split(" ") as Color[]).join(", ") } : p.params;
-
-function DeckRow(props: { card: DeckCardEntry; busy: boolean; problems?: CardProblem[] | undefined; onSet: (quantity: number) => void; onPrinting: (printingId: string) => void }) {
-  const { card } = props;
-  const { t } = useI18n();
-  const [choosingArt, setChoosingArt] = useState(false);
-  const owned = ownedBadge(card, t);
-  return (
-    <li className={props.problems?.length ? "deck-row has-problem" : "deck-row"}>
-      <CardPreview name={card.name} image={card.image} />
-      <div className="deck-row-info">
-        <div className="name">{card.name}</div>
-        <ManaCost cost={card.manaCost} />
-        <span className={owned.enough ? "owned yes" : "owned no"}>{owned.text}</span>
-        {props.problems?.map((p) => (
-          <span key={p.code} className="problem" role="note">
-            ⚠ {t(`problem.${p.code}`, readable(p))}
-          </span>
-        ))}
-      </div>
-      <div className="qty">
-        <button type="button" aria-label={t("deck.less", { name: card.name })} disabled={props.busy} onClick={() => props.onSet(card.quantity - 1)}>
-          −
-        </button>
-        <output aria-label={t("deck.quantity", { name: card.name })}>{card.quantity}</output>
-        <button type="button" aria-label={t("deck.more", { name: card.name })} disabled={props.busy} onClick={() => props.onSet(card.quantity + 1)}>
-          +
-        </button>
-        <button type="button" className="link" aria-expanded={choosingArt} aria-label={t("deck.art", { name: card.name })} onClick={() => setChoosingArt(!choosingArt)}>
-          {t("deck.artButton")}
-        </button>
-        <button type="button" className="link" disabled={props.busy} aria-label={t("deck.remove", { name: card.name })} onClick={() => props.onSet(0)}>
-          {t("common.remove")}
-        </button>
-      </div>
-      {choosingArt && <DeckArtPicker oracleId={card.oracleId} current={card.printingId} busy={props.busy} onPick={props.onPrinting} />}
-    </li>
   );
 }
 

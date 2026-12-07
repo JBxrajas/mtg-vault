@@ -89,6 +89,7 @@ Order matters: free space first, then add providers. Designs: [ADR 0015](adr/001
 - ☐ A friendlier message than "Failed to fetch"
 - ☐ Sample data for trying the app
 - ☐ API tests that run SQL against a real database
+- ◐ UX improvements from [the audit](ux/audit-2026-12-07.md): deck page on the phone done (list and gallery, card sheet, undo); collection and search, touch targets and messages, and the scanner pending
 
 ## Phase 6 — Electron and extras ☐
 - `apps/desktop` with Electron loading the `apps/web` build

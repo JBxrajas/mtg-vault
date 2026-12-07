@@ -10,7 +10,7 @@ const COLOR_ORDER = ["W", "U", "B", "R", "G"] as const;
  * whichever board tab is open. With no commander yet it is the first step: a visual chooser. A commander that can
  * have a partner offers a second chooser.
  */
-export function CommanderBar({ cards, busy, onChoose }: { cards: DeckCardEntry[]; busy: boolean; onChoose: (choice: CommanderChoice) => void }) {
+export function CommanderBar({ cards, busy, onChoose, partnerOnly }: { cards: DeckCardEntry[]; busy: boolean; onChoose: (choice: CommanderChoice) => void; partnerOnly?: boolean }) {
   const { t } = useI18n();
   const commanders = cards.filter((c) => c.board === "commander");
   if (commanders.length === 0) {
@@ -26,6 +26,7 @@ export function CommanderBar({ cards, busy, onChoose }: { cards: DeckCardEntry[]
   const canAddSecond = commanders.length === 1 && hasPartnerAbility(commanders[0]!);
   return (
     <>
+      {!partnerOnly && (
       <section className="commander-bar" aria-label={t("commanderBar.label")}>
         {commanders.map((c) => (c.image ? <img key={c.oracleId} src={c.image.artCrop} alt="" loading="lazy" /> : null))}
         <div className="commander-names">
@@ -37,6 +38,7 @@ export function CommanderBar({ cards, busy, onChoose }: { cards: DeckCardEntry[]
           <small>{colorIdentityName(identity)}</small>
         </div>
       </section>
+      )}
       {canAddSecond && (
         <details className="partner-chooser">
           <summary>{t("commanderBar.addSecond")}</summary>

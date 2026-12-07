@@ -134,8 +134,11 @@ describe("DeckPage", () => {
     );
     render();
     await screen.findByText("Goblin Guide");
-    expect(screen.getByText("Owned")).toHaveClass("yes");
+    // The list only marks what is missing; the card's sheet says it either way.
+    expect(screen.queryByText("Owned")).not.toBeInTheDocument();
     expect(screen.getByText("Own 1/4")).toHaveClass("no");
+    await userEvent.click(screen.getByRole("button", { name: "Lightning Bolt, 4 in the deck: open" }));
+    expect(within(screen.getByRole("dialog", { name: "Lightning Bolt" })).getByText("Owned")).toHaveClass("yes");
   });
 
   it("changes a quantity and shows the deck the server answers with", async () => {
@@ -158,7 +161,8 @@ describe("DeckPage", () => {
     ]);
     setDeckCard.mockResolvedValue(detail([{ ...card, printingId: "p2" }]));
     render();
-    await userEvent.click(await screen.findByRole("button", { name: "Change the art of Birds of Paradise" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Birds of Paradise, .* open/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Change the art of Birds of Paradise" }));
     expect(await screen.findByRole("button", { name: "Magic 2012 (M12) #165" })).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(screen.getByRole("button", { name: "Final Fantasy (FIN) #180 — Paradise Chocobo" }));
     expect(setDeckCard).toHaveBeenCalledWith("d1", { oracleId: "o1", board: card.board, printingId: "p2" });
@@ -174,7 +178,8 @@ describe("DeckPage", () => {
 
     fetchDeck.mockResolvedValue(detail([aDeckCard({ quantity: 3 })]));
     render();
-    await userEvent.click((await screen.findAllByRole("button", { name: "Remove Lightning Bolt" })).at(-1)!);
+    await userEvent.click((await screen.findAllByRole("button", { name: "Lightning Bolt, 3 in the deck: open" })).at(-1)!);
+    await userEvent.click(screen.getByRole("button", { name: "Remove Lightning Bolt" }));
     expect(setDeckCard).toHaveBeenLastCalledWith("d1", { oracleId: "o-bolt", board: "main", quantity: 0 });
   });
 
@@ -423,5 +428,70 @@ describe("DeckPage", () => {
     render();
     await screen.findByText("Lightning Bolt");
     expect(screen.queryByRole("region", { name: "Deck commander" })).not.toBeInTheDocument();
+  });
+
+  it("offers to undo after taking a card out, and puts the same copies and printing back", async () => {
+    fetchDeck.mockResolvedValue(detail([aDeckCard({ quantity: 3, printingId: "p9" })]));
+    setDeckCard.mockResolvedValue(detail([]));
+    addDeckCard.mockResolvedValue(detail([aDeckCard({ quantity: 3, printingId: "p9" })]));
+    render();
+    await userEvent.click(await screen.findByRole("button", { name: "Lightning Bolt, 3 in the deck: open" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove Lightning Bolt" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    expect(await screen.findByText("Removed Lightning Bolt")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(addDeckCard).toHaveBeenCalledWith("d1", { oracleId: "o-bolt", board: "main", quantity: 3, printingId: "p9" });
+    expect(await screen.findByRole("button", { name: "Lightning Bolt, 3 in the deck: open" })).toBeInTheDocument();
+  });
+
+  it("moves a card to another board: added there first, then taken from here", async () => {
+    fetchDeck.mockResolvedValue(detail([aDeckCard({ quantity: 2 })]));
+    const moved = detail([aDeckCard({ quantity: 2, board: "sideboard" })]);
+    addDeckCard.mockResolvedValue(moved);
+    setDeckCard.mockResolvedValue(moved);
+    render();
+    await userEvent.click(await screen.findByRole("button", { name: "Lightning Bolt, 2 in the deck: open" }));
+    await userEvent.click(screen.getByRole("button", { name: "Move to sideboard" }));
+    await waitFor(() => expect(setDeckCard).toHaveBeenCalledWith("d1", { oracleId: "o-bolt", board: "main", quantity: 0 }));
+    expect(addDeckCard).toHaveBeenCalledWith("d1", { oracleId: "o-bolt", board: "sideboard", quantity: 2 });
+    expect(addDeckCard.mock.invocationCallOrder[0]!).toBeLessThan(setDeckCard.mock.invocationCallOrder[0]!);
+  });
+
+  it("switches between list and gallery, and remembers the choice", async () => {
+    fetchDeck.mockResolvedValue(detail([aDeckCard()]));
+    const first = render();
+    const gallery = await screen.findByRole("button", { name: "Gallery" });
+    expect(screen.getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(gallery);
+    expect(screen.queryByRole("button", { name: "One more Lightning Bolt" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Lightning Bolt, 4 in the deck: open" }));
+    expect(screen.getByRole("dialog", { name: "Lightning Bolt" })).toBeInTheDocument();
+    first.unmount();
+
+    render();
+    expect(await screen.findByRole("button", { name: "Gallery" })).toHaveAttribute("aria-pressed", "true");
+    localStorage.removeItem("mtg-vault.deckView");
+  });
+
+  it("on a phone shows a compact header and keeps settings, import and analysis behind one button", async () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(max-width: 719px)" }));
+    fetchDeck.mockResolvedValue(
+      detail([aDeckCard({ oracleId: "c1", name: "Atraxa", board: "commander", quantity: 1, colorIdentity: ["W", "U"] })], aDeck({ format: "commander" })),
+    );
+    render();
+    expect(await screen.findByText("Atraxa · Azorius")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Deck commander" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Deck settings")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "One more Atraxa" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Settings, import and analysis" }));
+    const menu = screen.getByRole("dialog", { name: "Settings, import and analysis" });
+    expect(within(menu).getByText("Deck settings")).toBeInTheDocument();
+    expect(within(menu).getByText("Import / export list")).toBeInTheDocument();
+    expect(within(menu).getByRole("region", { name: "Commander analysis" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 });
