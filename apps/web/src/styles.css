@@ -3149,6 +3149,8 @@ button.art-tile.on {
 }
 .set-gallery li {
   display: grid;
+  /* Without this a long name widens its column and the picture grows over the neighbours. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 0.3rem;
   min-width: 0;
