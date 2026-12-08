@@ -60,3 +60,9 @@ Themes: system by default, or forced with `data-theme`. `data-bg` tints the page
 ## Words
 
 Plain, short, in the user's terms. An error says what happened and what to do, in the interface language; never show a raw internal message.
+
+## Cards with art behind them
+
+Deck tiles and the deck hero lay a shade over the commander's art. Set `background-origin: border-box` on them:
+with a transparent border, the default leaves the bare art showing along the edges. An action on top of such a card
+(Delete) gets its own row inside the card's padding and never covers the progress bar.

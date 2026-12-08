@@ -101,3 +101,13 @@ test("a group folds away", async ({ page }) => {
   await page.getByRole("button", { name: /^Creature/ }).click();
   await expect(rows).toBeHidden();
 });
+
+test("the view switch lines up with Collapse all", async ({ page }) => {
+  await page.goto("/#/decks/d1");
+  await expect(page.locator(".deck-line").first()).toBeVisible();
+  const middle = async (selector: string) => {
+    const box = (await page.locator(selector).first().boundingBox())!;
+    return box.y + box.height / 2;
+  };
+  expect(Math.abs((await middle(".deck-view ~ div > button.link")) - (await middle(".deck-view")))).toBeLessThanOrEqual(2);
+});
