@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.6.0](https://github.com/JBxrajas/mtg-vault/compare/v0.5.0...v0.6.0) (2026-12-08)
+
+
+### Features
+
+* set explorer with art and card galleries, search and filters ([#84](https://github.com/JBxrajas/mtg-vault/issues/84)) ([bf10024](https://github.com/JBxrajas/mtg-vault/commit/bf100246c386983ec2ce6ae25f59f8874de46f53))
+* **web:** compact deck page on the phone with list and gallery views ([#80](https://github.com/JBxrajas/mtg-vault/issues/80)) ([0dd719a](https://github.com/JBxrajas/mtg-vault/commit/0dd719a88a0710237edce7253df696415db8d638))
+* **web:** computer views for the deck page: panel, columns, stacks and gallery ([#83](https://github.com/JBxrajas/mtg-vault/issues/83)) ([ab8c367](https://github.com/JBxrajas/mtg-vault/commit/ab8c367520911d01a197c35f43474580f1e6cf2f))
+
+
+### Bug Fixes
+
+* **web:** a long name no longer widens its column in the set gallery ([#85](https://github.com/JBxrajas/mtg-vault/issues/85)) ([70be3c8](https://github.com/JBxrajas/mtg-vault/commit/70be3c8e48918af647dceec24d66b1f748c5791e))
+* **web:** shade deck art to the edges and place Delete and the view switch properly ([#82](https://github.com/JBxrajas/mtg-vault/issues/82)) ([af97b2b](https://github.com/JBxrajas/mtg-vault/commit/af97b2b8d63a89b880bdb90fdbc68face08549f3))
+
 ## [0.5.0](https://github.com/JBxrajas/mtg-vault/compare/v0.4.0...v0.5.0) (2026-11-06)
 
 
