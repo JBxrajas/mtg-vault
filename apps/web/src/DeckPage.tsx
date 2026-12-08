@@ -21,12 +21,13 @@ import { addDeckCard, deleteDeck, fetchDeck, setDeckCard, updateDeck } from "./d
 import { CardPreview } from "./CardPreview";
 import { CommanderBar } from "./CommanderBar";
 import { DeckAnalysis } from "./DeckAnalysis";
-import { DeckHero } from "./DeckHero";
-import { FoldOnPhone } from "./FoldOnPhone";
+import { DeckBar } from "./DeckBar";
+import { DeckPreview } from "./DeckPreview";
+import { DeckTypeSplit } from "./DeckTypeSplit";
 import { DeckListTools } from "./DeckListTools";
 import { formatLabel } from "./DecksPage";
 import { useI18n } from "./i18n";
-import { DeckCards, ownedBadge, type DeckCardsProps, type DeckView } from "./DeckCardList";
+import { DECK_VIEWS, DeckCards, ownedBadge, type DeckCardsProps, type DeckView } from "./DeckCardList";
 import { DeckCardSheet } from "./DeckCardSheet";
 import { DeckPhoneHeader } from "./DeckPhoneHeader";
 import { DeckSheet } from "./DeckSheet";
@@ -48,7 +49,8 @@ const VIEW_KEY = "mtg-vault.deckView";
 function useDeckView() {
   const [view, setView] = useState<DeckView>(() => {
     try {
-      return localStorage.getItem(VIEW_KEY) === "gallery" ? "gallery" : "list";
+      const saved = localStorage.getItem(VIEW_KEY);
+      return DECK_VIEWS.find((v) => v === saved) ?? "list";
     } catch {
       return "list";
     }
@@ -82,9 +84,13 @@ export function DeckPage() {
   });
   const [tab, setTab] = useState<"main" | "sideboard" | "maybeboard">("main");
   const phone = usePhone();
-  const [view, setView] = useDeckView();
+  const [chosen, setView] = useDeckView();
+  // A phone has no room for columns or stacks: it shows the list until the choice is one it has.
+  const view: DeckView = phone && chosen !== "gallery" ? "list" : chosen;
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
+  const [analysis, setAnalysis] = useState(false);
+  const [previewKey, setPreviewKey] = useState<string | null>(null);
   const [removed, setRemoved] = useState<DeckCardEntry | null>(null);
   useEffect(() => {
     if (!removed) return;
@@ -188,12 +194,25 @@ export function DeckPage() {
     problemKey,
     onOpen: (c: DeckCardEntry) => setOpenKey(keyOf(c)),
     onSet: setQuantity,
+    onPreview: (c: DeckCardEntry) => setPreviewKey(keyOf(c)),
   };
+  const shownCards = tab === "main" ? cards.filter((c) => c.board === "main" || c.board === "commander") : flat(tab);
+  const previewed = shownCards.find((c) => keyOf(c) === previewKey) ?? shownCards.find((c) => c.board === "commander") ?? shownCards[0];
+  const beside = !phone && (view === "list" || view === "gallery");
+  const art = isCommander ? cards.find((c) => c.board === "commander" && c.image)?.image?.artCrop : undefined;
+  const viewSwitch = (views: readonly DeckView[]) => (
+    <div className="segmented deck-view" role="group" aria-label={t("deck.view")}>
+      {views.map((v) => (
+        <button key={v} type="button" className={view === v ? "on" : undefined} aria-pressed={view === v} onClick={() => setView(v)}>
+          {v === "list" && !phone ? t("deck.view.panel") : t(`deck.view.${v}`)}
+        </button>
+      ))}
+    </div>
+  );
   const commanderBar = isCommander && (
     <CommanderBar
       cards={cards}
       busy={busy}
-      partnerOnly={phone}
       onChoose={(choice) => chooseCommander.mutate({ oracleId: choice.card.oracleId, printingId: choice.printingId })}
     />
   );
@@ -209,24 +228,34 @@ export function DeckPage() {
       {phone ? (
         <DeckPhoneHeader deck={deck} cards={cards} count={count} issues={problems.size} onMenu={() => setMenu(true)} />
       ) : (
-        <DeckHero deck={deck} cards={cards} count={count} issues={problems.size} />
+        <DeckBar deck={deck} cards={cards} count={count} issues={problems.size}>
+          {viewSwitch(DECK_VIEWS)}
+          {isCommander && (
+            <button type="button" className={beside ? "deck-bar-analysis beside" : "deck-bar-analysis"} onClick={() => setAnalysis(true)}>
+              {t("deck.analysisButton")}
+            </button>
+          )}
+          <button type="button" className="deck-bar-menu" aria-label={t("deck.tools")} onClick={() => setMenu(true)}>
+            ⋯
+          </button>
+        </DeckBar>
       )}
       {mutationError && <p className="error">{mutationError.message}</p>}
       {restore.error && <p className="error">{restore.error.message}</p>}
 
-      {/* On a phone the header names the commander; only choosing one still needs room here. */}
-      {(!phone || needsCommander) && commanderBar}
-      {!phone && tools}
+      {commanderBar}
 
-      <div className="deck-layout">
-      {!phone && isCommander && (
+      <div className={beside ? "deck-layout with-panel" : !phone && view === "columns" && previewed ? "deck-layout with-preview" : "deck-layout"}>
+      {beside && (
         <aside className="deck-side">
-          <FoldOnPhone title={t("deck.analysis")}>
-            <DeckAnalysis cards={cards} />
-          </FoldOnPhone>
+          {art && <img className="deck-side-art" src={art} alt="" />}
+          <DeckTypeSplit cards={cards} />
+          {isCommander && <DeckAnalysis cards={cards} />}
         </aside>
       )}
+      {!phone && view === "columns" && previewed && <DeckPreview key={keyOf(previewed)} card={previewed} onOpen={listProps.onOpen} />}
       <div className="deck-main">
+      <div className="deck-toolbar">
       <AddCards
         formats={deckBoards(deck.format)}
         busy={busy}
@@ -244,14 +273,9 @@ export function DeckPage() {
         </div>
         <Tip label={t("deck.boards.tip.label")}>{t("deck.boards.tip.text")}</Tip>
       </div>
-
-      <div className="segmented deck-view" role="group" aria-label={t("deck.view")}>
-        {(["list", "gallery"] as const).map((v) => (
-          <button key={v} type="button" className={view === v ? "on" : undefined} aria-pressed={view === v} onClick={() => setView(v)}>
-            {t(`deck.view.${v}`)}
-          </button>
-        ))}
       </div>
+
+      {phone && viewSwitch(["list", "gallery"])}
 
       {tab === "main" ? (
         <MainBoard {...listProps} cards={cards} />
@@ -265,11 +289,15 @@ export function DeckPage() {
       </div>
 
       {menu && (
-        <DeckSheet label={t("deck.menu")} onClose={() => setMenu(false)}>
+        <DeckSheet label={t(phone ? "deck.menu" : "deck.tools")} onClose={() => setMenu(false)}>
           {deck.description && <p className="subtitle">{deck.description}</p>}
-          {!needsCommander && commanderBar}
           {tools}
-          {isCommander && <DeckAnalysis cards={cards} />}
+          {phone && isCommander && <DeckAnalysis cards={cards} />}
+        </DeckSheet>
+      )}
+      {analysis && (
+        <DeckSheet label={t("deck.analysisButton")} onClose={() => setAnalysis(false)}>
+          <DeckAnalysis cards={cards} />
         </DeckSheet>
       )}
       {opened && (
@@ -315,29 +343,42 @@ function MainBoard(props: Omit<DeckCardsProps, "hidden">) {
       if (!next.delete(category)) next.add(category);
       return next;
     });
+  // Columns and stacks are for seeing everything at once: their groups do not fold.
+  const folds = props.view === "list" || props.view === "gallery";
   const allCollapsed = groups.every((g) => collapsed.has(g.category));
   return (
     <div>
-      {groups.length > 1 && (
-        <button type="button" className="link" onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(groups.map((g) => g.category)))}>
+      {folds && groups.length > 1 && (
+        <button type="button" className="link fold-all" onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(groups.map((g) => g.category)))}>
           {allCollapsed ? t("deck.expandAll") : t("deck.collapseAll")}
         </button>
       )}
-      {groups.map((g) => {
-        const open = !collapsed.has(g.category);
-        const bad = g.items.filter((c) => props.problems.has(problemKey(c))).length;
-        return (
-          <section key={g.category} aria-label={t(`category.${g.category}`)}>
-            <h2 className="group-title">
-              <button type="button" className={open ? "group-toggle open" : "group-toggle"} aria-expanded={open} onClick={() => toggle(g.category)}>
-                {t(`category.${g.category}`)} <span className="count">({g.count})</span>
-              </button>
-              {bad > 0 && !open && <span className="problem-count">{t("deck.problemsIn", { count: bad })}</span>}
-            </h2>
-            <DeckCards {...props} cards={g.items} hidden={!open} />
-          </section>
-        );
-      })}
+      <div className={`deck-groups view-${props.view}`}>
+        {groups.map((g) => {
+          const open = !folds || !collapsed.has(g.category);
+          const bad = g.items.filter((c) => props.problems.has(problemKey(c))).length;
+          const title = (
+            <>
+              {t(`category.${g.category}`)} <span className="count">({g.count})</span>
+            </>
+          );
+          return (
+            <section key={g.category} aria-label={t(`category.${g.category}`)}>
+              <h2 className="group-title">
+                {folds ? (
+                  <button type="button" className={open ? "group-toggle open" : "group-toggle"} aria-expanded={open} onClick={() => toggle(g.category)}>
+                    {title}
+                  </button>
+                ) : (
+                  title
+                )}
+                {bad > 0 && !open && <span className="problem-count">{t("deck.problemsIn", { count: bad })}</span>}
+              </h2>
+              <DeckCards {...props} cards={g.items} hidden={!open} />
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }

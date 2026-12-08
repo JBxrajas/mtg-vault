@@ -26,6 +26,10 @@ const render = () => renderPage(<DeckPage />, { path: "/decks/d1", route: "/deck
 
 const detail = (cards = [aDeckCard()], deck = aDeck()) => ({ deck, cards });
 
+/** Settings and list import sit behind one button in the deck's header. */
+const openTools = async () => userEvent.click(await screen.findByRole("button", { name: "Settings and import" }));
+const openCard = async (name: string) => userEvent.click(await screen.findByRole("button", { name: new RegExp(`^${name}, .* open$`) }));
+
 beforeEach(() => {
   for (const f of [fetchMe, fetchDeck, setDeckCard, addDeckCard, updateDeck, deleteDeck, searchCards, fetchPrintings, importDeck]) f.mockReset();
   fetchMe.mockResolvedValue(aUser);
@@ -145,8 +149,7 @@ describe("DeckPage", () => {
     fetchDeck.mockResolvedValue(detail([aDeckCard({ quantity: 4 })]));
     setDeckCard.mockResolvedValue(detail([aDeckCard({ quantity: 5 })]));
     render();
-    await screen.findByText("Lightning Bolt");
-
+    await openCard("Lightning Bolt");
     await userEvent.click(screen.getByRole("button", { name: "One more Lightning Bolt" }));
     expect(setDeckCard).toHaveBeenCalledWith("d1", { oracleId: "o-bolt", board: "main", quantity: 5 });
     await waitFor(() => expect(screen.getByLabelText("Lightning Bolt quantity")).toHaveTextContent("5"));
@@ -172,7 +175,8 @@ describe("DeckPage", () => {
     fetchDeck.mockResolvedValue(detail([aDeckCard({ quantity: 1 })]));
     setDeckCard.mockResolvedValue(detail([]));
     render();
-    await userEvent.click(await screen.findByRole("button", { name: "One less Lightning Bolt" }));
+    await openCard("Lightning Bolt");
+    await userEvent.click(screen.getByRole("button", { name: "One less Lightning Bolt" }));
     expect(setDeckCard).toHaveBeenLastCalledWith("d1", { oracleId: "o-bolt", board: "main", quantity: 0 });
     expect(await screen.findByText(/This deck is empty/)).toBeInTheDocument();
 
@@ -187,7 +191,8 @@ describe("DeckPage", () => {
     fetchDeck.mockResolvedValue(detail());
     setDeckCard.mockRejectedValue(new Error("That card is not on this board; add it first"));
     render();
-    await userEvent.click(await screen.findByRole("button", { name: "One more Lightning Bolt" }));
+    await openCard("Lightning Bolt");
+    await userEvent.click(screen.getByRole("button", { name: "One more Lightning Bolt" }));
     expect(await screen.findByText(/not on this board/)).toBeInTheDocument();
   });
 
@@ -269,7 +274,8 @@ describe("DeckPage", () => {
     fetchDeck.mockResolvedValue(detail());
     updateDeck.mockResolvedValue(aDeck({ name: "Burn", format: "pioneer", isPublic: true }));
     render();
-    await userEvent.click(await screen.findByText("Deck settings"));
+    await openTools();
+    await userEvent.click(screen.getByText("Deck settings"));
     const name = screen.getByLabelText("Name");
     await userEvent.clear(name);
     await userEvent.type(name, "Burn");
@@ -285,7 +291,8 @@ describe("DeckPage", () => {
     deleteDeck.mockResolvedValue(undefined);
     const confirm = vi.spyOn(window, "confirm");
     render();
-    await userEvent.click(await screen.findByText("Deck settings"));
+    await openTools();
+    await userEvent.click(screen.getByText("Deck settings"));
 
     confirm.mockReturnValueOnce(false);
     await userEvent.click(screen.getByRole("button", { name: "Delete deck" }));
@@ -322,7 +329,7 @@ describe("DeckPage", () => {
     await screen.findByText("Lightning Bolt");
     expect(screen.queryByRole("region", { name: "Commander analysis" })).not.toBeInTheDocument();
   });
-  it("keeps the commander in a bar above the board tabs", async () => {
+  it("keeps the commander in the header, on every board tab", async () => {
     fetchDeck.mockResolvedValue(
       detail([aDeckCard({ oracleId: "c1", name: "Atraxa", board: "commander", quantity: 1, colorIdentity: ["W", "U"] })], aDeck({ format: "commander" })),
     );
@@ -349,6 +356,7 @@ describe("DeckPage", () => {
       render();
       const step = await screen.findByRole("region", { name: "Deck commander" });
       expect(within(step).getByText("Step 1 · Choose your commander")).toBeInTheDocument();
+      await openTools();
       await userEvent.click(screen.getByText("Import / export list"));
       expect(screen.getByText(/Choose the commander first/)).toBeInTheDocument();
       expect(screen.queryByLabelText("Deck list", { exact: true })).not.toBeInTheDocument();
@@ -376,7 +384,8 @@ describe("DeckPage", () => {
     );
     importDeck.mockResolvedValue({ created: 1, updated: 0, unchanged: 0, problems: [] });
     render();
-    await userEvent.click(await screen.findByText("Import / export list"));
+    await openTools();
+    await userEvent.click(screen.getByText("Import / export list"));
     await userEvent.click(screen.getByLabelText("Deck list", { exact: true }));
     await userEvent.paste("Commander\n1 Atraxa\n\nDeck\n1 Arcane Signet\n1 atraxa");
     expect(await screen.findByText(/2 copies of your commander in the list are left out/)).toBeInTheDocument();
@@ -458,13 +467,13 @@ describe("DeckPage", () => {
     expect(addDeckCard.mock.invocationCallOrder[0]!).toBeLessThan(setDeckCard.mock.invocationCallOrder[0]!);
   });
 
-  it("switches between list and gallery, and remembers the choice", async () => {
+  it("switches between the views of a computer, and remembers the choice", async () => {
     fetchDeck.mockResolvedValue(detail([aDeckCard()]));
     const first = render();
     const gallery = await screen.findByRole("button", { name: "Gallery" });
-    expect(screen.getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Panel" })).toHaveAttribute("aria-pressed", "true");
+    for (const name of ["Columns", "Stacks"]) expect(screen.getByRole("button", { name })).toHaveAttribute("aria-pressed", "false");
     await userEvent.click(gallery);
-    expect(screen.queryByRole("button", { name: "One more Lightning Bolt" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Lightning Bolt, 4 in the deck: open" }));
     expect(screen.getByRole("dialog", { name: "Lightning Bolt" })).toBeInTheDocument();
     first.unmount();
@@ -493,5 +502,54 @@ describe("DeckPage", () => {
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     vi.unstubAllGlobals();
+  });
+
+  it("shows the big picture of the name pointed at in the columns, where groups do not fold", async () => {
+    const picture = (name: string) => ({ small: `${name}-small`, normal: `${name}-normal`, artCrop: `${name}-art` });
+    fetchDeck.mockResolvedValue(
+      detail([
+        aDeckCard({ oracleId: "a", name: "Lightning Bolt", image: picture("bolt") }),
+        aDeckCard({ oracleId: "b", name: "Goblin Guide", typeLine: "Creature — Goblin", image: picture("guide") }),
+      ]),
+    );
+    render();
+    await userEvent.click(await screen.findByRole("button", { name: "Columns" }));
+    expect(screen.queryByRole("button", { name: "Collapse all" })).not.toBeInTheDocument();
+    await userEvent.hover(screen.getByRole("button", { name: /^Lightning Bolt, .* open$/ }));
+    expect(screen.getByRole("img", { name: "Lightning Bolt" })).toHaveAttribute("src", "bolt-normal");
+    await userEvent.hover(screen.getByRole("button", { name: /^Goblin Guide, .* open$/ }));
+    expect(screen.getByRole("img", { name: "Goblin Guide" })).toHaveAttribute("src", "guide-normal");
+    await userEvent.click(screen.getByRole("button", { name: "Card options" }));
+    expect(screen.getByRole("dialog", { name: "Goblin Guide" })).toBeInTheDocument();
+    localStorage.removeItem("mtg-vault.deckView");
+  });
+
+  it("stacks the pictures by type, and a tap opens the card", async () => {
+    localStorage.setItem("mtg-vault.deckView", "stacks");
+    fetchDeck.mockResolvedValue(detail([aDeckCard({ quantity: 4 })]));
+    render();
+    await openCard("Lightning Bolt");
+    expect(screen.getByRole("dialog", { name: "Lightning Bolt" })).toBeInTheDocument();
+    localStorage.removeItem("mtg-vault.deckView");
+  });
+
+  it("opens the analysis in a sheet from the header", async () => {
+    localStorage.setItem("mtg-vault.deckView", "stacks");
+    fetchDeck.mockResolvedValue(detail([aDeckCard({ name: "Atraxa", board: "commander", quantity: 1 })], aDeck({ format: "commander" })));
+    render();
+    await userEvent.click(await screen.findByRole("button", { name: "Analysis" }));
+    expect(within(screen.getByRole("dialog", { name: "Analysis" })).getByRole("region", { name: "Commander analysis" })).toBeInTheDocument();
+    localStorage.removeItem("mtg-vault.deckView");
+  });
+
+  it("shows the list on a phone when the saved view is one only a computer has", async () => {
+    localStorage.setItem("mtg-vault.deckView", "columns");
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(max-width: 719px)" }));
+    fetchDeck.mockResolvedValue(detail([aDeckCard()]));
+    render();
+    expect(await screen.findByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "Columns" })).not.toBeInTheDocument();
+    vi.unstubAllGlobals();
+    localStorage.removeItem("mtg-vault.deckView");
   });
 });

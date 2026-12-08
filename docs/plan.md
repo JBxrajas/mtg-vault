@@ -79,7 +79,7 @@ Order matters: free space first, then add providers. Designs: [ADR 0015](adr/001
 - ☐ Importing a list that names a flavor-name card could also save that printing, so the deck shows its art
 
 ## Phase 5c — Interface and quality ◐
-- ✓ Collection: toolbar, quick filters, List / Cards / Art switch; decks list with the commander's art and size bars; deck page with a header, a type-split bar and the analysis in a side column
+- ✓ Collection: toolbar, quick filters, List / Cards / Art switch; decks list with the commander's art and size bars; deck page with a header, a type-split bar and the analysis in a side column (replaced on 2026-12-08 by the computer views below)
 - ✓ Landing page at `#/` for visitors and `#/welcome` (features, how it works, sample screens, FAQ); the card search moved to `#/search`
 - ☐ The same care for the search page, the scanner and the login screens; a design review on real phones
 - ☐ Search results named only "Card" or "Card // Card" are hidden or put last
@@ -89,6 +89,7 @@ Order matters: free space first, then add providers. Designs: [ADR 0015](adr/001
 - ☐ A friendlier message than "Failed to fetch"
 - ☐ Sample data for trying the app
 - ☐ API tests that run SQL against a real database
+- ◐ Computer layout, from [its audit](ux/audit-2026-12-08-desktop.md): deck page done (low header; Panel, Columns, Stacks and Gallery views); one width for every page, collection, decks list and search pending
 - ◐ UX improvements from [the audit](ux/audit-2026-12-07.md): deck page on the phone done (list and gallery, card sheet, undo); collection and search, touch targets and messages, and the scanner pending
 
 ## Phase 6 — Electron and extras ☐
