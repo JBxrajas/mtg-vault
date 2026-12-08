@@ -15,6 +15,8 @@ import { Layout } from "./Layout";
 import { LoginPage } from "./LoginPage";
 import { ScanPage } from "./ScanPage";
 import { SearchPage } from "./SearchPage";
+import { SetPage } from "./SetPage";
+import { SetsPage } from "./SetsPage";
 
 const rootRoute = createRootRoute({ component: Layout });
 
@@ -80,9 +82,21 @@ const deckRoute = createRoute({
   component: DeckPage,
 });
 
+const setsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/sets",
+  component: SetsPage,
+});
+
+const setRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/sets/$code",
+  component: SetPage,
+});
+
 // Hash history works both on the web and when loaded from file:// in Electron.
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([indexRoute, searchRoute, welcomeRoute, loginRoute, appearanceRoute, collectionRoute, artRoute, scanRoute, decksRoute, deckRoute]),
+  routeTree: rootRoute.addChildren([indexRoute, searchRoute, welcomeRoute, loginRoute, appearanceRoute, collectionRoute, artRoute, scanRoute, decksRoute, deckRoute, setsRoute, setRoute]),
   history: createHashHistory(),
 });
 

@@ -223,3 +223,4 @@ export function collectionTotals(items: Pick<CollectionItem, "quantity" | "unitP
   }
   return { stacks: items.length, copies, unpriced, valueUsd: Math.round(valueUsd * 100) / 100 };
 }
+export * from "./sets.js";

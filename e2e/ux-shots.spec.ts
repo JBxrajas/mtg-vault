@@ -28,6 +28,8 @@ const screens: [string, (page: Page) => Promise<void>][] = [
   ["search", async (page) => void (await page.goto("/#/search"))],
   ["search-results", async (page) => { await page.goto("/#/search"); await page.locator("input.search").fill("iroh"); await page.locator(".tile-btn").first().waitFor(); }],
   ["card-detail", async (page) => { await page.goto("/#/search"); await page.locator("input.search").fill("iroh"); await page.locator(".tile-btn").first().click(); await page.locator(".detail").waitFor(); }],
+  ["sets", async (page) => { await page.goto("/#/sets"); await page.locator(".set-card").first().waitFor(); }],
+  ["set", async (page) => { await page.goto("/#/sets/blb"); await page.locator(".set-gallery button").first().waitFor(); }],
   ["collection", async (page) => { await page.goto("/#/collection"); await page.locator(".stats").first().waitFor(); }],
   ["collection-filters", async (page) => { await page.goto("/#/collection"); await page.locator(".filters-toggle").click(); }],
   ["decks", async (page) => { await page.goto("/#/decks"); await page.locator("h1").first().waitFor(); }],

@@ -91,6 +91,10 @@ Formats: standard, pioneer, modern, legacy, vintage, commander, oathbreaker, bra
 - Rows that land on the same stack, even from different lines, are added together.
 - A 3000-line file takes about 5 seconds in 6 requests, the slowest about 1.1 s (measured locally against Neon); a second import of the same file takes about the same.
 
+### `GET /sets` and `GET /sets/:code/cards`
+
+The set explorer; no login. `/sets` answers `{ "sets": [...] }` with every set that has at least one printing (code, name, set type, release date, number of printings, symbol), newest first. `/sets/:code/cards` answers `{ "cards": [...] }` with every printing of one set (name, printed name, number, language, rarity, type, mana cost and value, rules text, color identity, pictures); the client filters and sorts them. `404` for a set without cards, `400` for a code that is not 2 to 10 lower-case letters or digits. Both send `Cache-Control: public, max-age=3600` and are compressed by the API itself: the largest set (`plst`, 5,742 printings on 2026-12-08) is about 4.5 MB of JSON, Vercel's limit for a function's response, and about 0.85 MB compressed. A client that does not accept compression may fail on that set.
+
 ### `GET /art-index`
 
 The art-fingerprint index the card scanner matches photos against ([ADR 0014](../../docs/adr/0014-card-scanning-with-art-fingerprints.md)): a binary file of about 3.6 MB (format in `packages/shared/src/art-hash.ts`, built by the `art-index` job). No login. The API streams the `art-index.bin` asset of the repository's `art-index` GitHub release (a browser cannot fetch release downloads itself, they send no CORS headers) with `Cache-Control: public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800`, so the CDN serves it and GitHub is hit about once a day. Streaming also keeps it clear of Vercel's 4.5 MB limit for ordinary responses. `503` until the first index is published, `502` if GitHub fails. `ART_INDEX_URL` overrides the source (for a fork or tests).
