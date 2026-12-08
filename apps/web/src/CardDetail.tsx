@@ -8,9 +8,9 @@ import { priceLine, printingLabel, releaseYear } from "./format";
 import { useI18n } from "./i18n";
 
 /** Dialog with the card image and every printing of the card, with set name and price. */
-export function CardDetail({ card, onClose }: { card: CardSearchResult; onClose: () => void }) {
+export function CardDetail({ card, onClose, printingId }: { card: CardSearchResult; onClose: () => void; printingId?: string }) {
   const { t } = useI18n();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(printingId ?? null);
   const [back, setBack] = useState(false);
   const { data: printings, isLoading, error } = useQuery({
     queryKey: ["cards", card.oracleId, "printings"],

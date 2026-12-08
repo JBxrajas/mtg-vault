@@ -106,6 +106,10 @@ export async function mockApi(page: Page, deck: DeckDetail) {
           ? deck
           : path === "/decks"
             ? { decks: [] }
+            : path === "/sets"
+              ? { sets: [{ code: "blb", name: "Bloomburrow Commander Masters Edition", setType: "expansion", releasedAt: "2024-08-02", count: 3, iconSvgUri: null }] }
+            : path === "/sets/blb/cards"
+              ? { cards: stacks.map((s, i) => ({ printingId: s.printingId, oracleId: s.oracleId, name: s.name, flavorName: null, collectorNumber: String(i + 1), lang: "en", rarity: s.rarity, typeLine: s.typeLine, manaCost: null, cmc: 1, oracleText: null, colorIdentity: s.colorIdentity, image: picture })) }
             : path === "/collection/items"
               ? { items: stacks }
               : path === "/cards/search"

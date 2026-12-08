@@ -72,6 +72,10 @@ Route `#/scan` ("Scan" in the navigation), for signed-in users. Design and measu
 
 Tested in jsdom (`ScanPage.test.tsx`, `src/scan/*.test.ts`) and in Chromium with a fake camera and a generated card picture (`e2e/scan.spec.ts`: recognised from a photo and added, a flat picture says no card, the guide and meter on a real video frame).
 
+## Set explorer
+
+**Sets** (`#/sets`, `src/SetsPage.tsx`) lists every set that has cards in the catalog, newest first, with its symbol, code, year and number of cards. A search box takes name, code or year and looks through every kind of set; chips narrow by kind (*Main* is the default and leaves out promos, tokens and the like). Opening a set (`#/sets/<code>`, `src/SetPage.tsx`) shows a **gallery of its art**, or of the **cards** (the choice is remembered), with search (name or printed name, type, rules text, number), sort (number, name, rarity, mana value) and filters (colors, type, rarity, mana value), all applied in the browser over the whole set. Pictures are drawn 60 at a time (*Show more*). A tap opens one **up close** (`src/SetViewer.tsx`): arrows or arrow keys move through the filtered cards, *Editions and add to collection* opens the card dialog on that printing, and *High resolution* opens the art page (which names the artist). The filtering is in `packages/shared/src/sets.ts`. No account is needed. The artist is not stored in our database, so the explorer cannot filter by artist.
+
 ## Deck and collection import and export
 
 - **Collection**: an *Export CSV* button on *My collection* downloads the stacks in the layout the import reads (`collectionToCsv`, with a byte-order mark so Excel reads accents).

@@ -3049,3 +3049,209 @@ button.art-tile.on {
   padding: 0.5rem;
   overflow-wrap: anywhere;
 }
+
+/* Set explorer */
+.set-kinds {
+  margin: 0.75rem 0;
+}
+.set-list,
+.set-gallery {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+.set-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+}
+.set-card {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.4rem;
+  height: 100%;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-align: center;
+  text-decoration: none;
+}
+.set-card:hover {
+  border-color: var(--primary);
+}
+.set-name {
+  font-weight: 700;
+}
+.set-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  object-fit: contain;
+}
+/* The symbols are black: turned light on a dark page. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .set-icon {
+    filter: invert(1);
+  }
+}
+:root[data-theme="dark"] .set-icon {
+  filter: invert(1);
+}
+.set-header {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.set-header h1 {
+  margin: 0;
+}
+.set-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+.set-toolbar input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.set-toolbar .badge {
+  margin-left: 0.4rem;
+}
+.set-filters {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.set-filters .chips {
+  align-items: center;
+  margin: 0;
+}
+.set-filters button.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+}
+.set-count button {
+  margin-left: 0.75rem;
+}
+.set-gallery.art {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+}
+.set-gallery.cards {
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+}
+.set-gallery li {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.set-gallery button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--surface-2);
+}
+.set-gallery.art button {
+  aspect-ratio: 626 / 457;
+}
+.set-gallery.cards button {
+  aspect-ratio: 488 / 680;
+  border-radius: 4.5% / 3.3%;
+}
+.set-gallery button:hover {
+  outline: 2px solid var(--primary);
+}
+.set-gallery img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.set-noimage {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--muted);
+}
+.set-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+.set-caption > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.set-more {
+  display: block;
+  margin: 1rem auto;
+}
+.viewer {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: center;
+  width: min(100%, 26rem);
+  max-height: 94dvh;
+  overflow-y: auto;
+  padding: 0.75rem 1rem 1rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.viewer.wide {
+  width: min(100%, 52rem);
+}
+.viewer header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+}
+.viewer h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.viewer > img {
+  display: block;
+  max-width: 100%;
+  max-height: 62dvh;
+  border-radius: 12px;
+}
+.viewer-nav,
+.viewer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.viewer-nav button {
+  width: 3.5rem;
+  font-size: 1.4rem;
+}
+@media (max-width: 719px) {
+  /* Two across on a phone, so browsing a set is not one picture at a time. */
+  .set-gallery.art {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .set-gallery.cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .set-caption .sub {
+    display: none;
+  }
+}

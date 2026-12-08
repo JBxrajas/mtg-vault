@@ -22,6 +22,10 @@ const deckFns = {
 };
 vi.mock("./decks.js", () => deckFns);
 
+const listSets = vi.fn();
+const listSetCards = vi.fn();
+vi.mock("./sets.js", () => ({ listSets, listSetCards }));
+
 const importRows = vi.fn();
 vi.mock("./import.js", () => ({ importRows }));
 
@@ -579,5 +583,31 @@ describe("/decks", () => {
     deckFns.importDeckRows.mockRejectedValue(new HttpError(404, "Deck not found"));
     const res = await send("POST", `/decks/${deckId}/import`, { rows: [{ line: 1, name: "Bolt", quantity: 1, board: "main" }] });
     expect(res.status).toBe(404);
+  });
+});
+
+describe("sets", () => {
+  it("lists the sets and lets the browser keep them", async () => {
+    listSets.mockResolvedValue([{ code: "blb" }]);
+    const res = await app.request("/sets");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("public, max-age=3600");
+    expect(await res.json()).toEqual({ sets: [{ code: "blb" }] });
+  });
+
+  it("gives the cards of a set, 404 for one without cards and 400 for a bad code", async () => {
+    listSetCards.mockResolvedValueOnce([{ printingId: "p" }]).mockResolvedValueOnce([]);
+    expect(await (await app.request("/sets/blb/cards")).json()).toEqual({ cards: [{ printingId: "p" }] });
+    expect(listSetCards).toHaveBeenCalledWith("blb");
+    expect((await app.request("/sets/zzz/cards")).status).toBe(404);
+    expect((await app.request("/sets/NOT%20A%20CODE/cards")).status).toBe(400);
+  });
+});
+
+describe("sets compression", () => {
+  it("compresses a large set for a browser that accepts it", async () => {
+    listSetCards.mockResolvedValue(Array.from({ length: 200 }, (_, i) => ({ printingId: `printing-${i}`, name: "A rather long card name" })));
+    const res = await app.request("/sets/plst/cards", { headers: { "accept-encoding": "gzip" } });
+    expect(res.headers.get("content-encoding")).toBe("gzip");
   });
 });

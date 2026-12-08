@@ -62,6 +62,20 @@ for (const language of LANGUAGES) {
         expect(await fits(page)).toEqual({ scrolls: false, wide: [] });
       });
 
+      test("the sets, and one set with its filters and a card up close", async ({ page }) => {
+        await mockApi(page, commanderDeck());
+        await page.goto("/#/sets");
+        await expect(page.locator(".set-card")).toBeVisible();
+        expect(await fits(page)).toEqual({ scrolls: false, wide: [] });
+        await page.goto("/#/sets/blb");
+        await page.locator(".set-toolbar button[aria-expanded]").click();
+        await expect(page.locator(".set-filters")).toBeVisible();
+        expect(await fits(page)).toEqual({ scrolls: false, wide: [] });
+        await page.locator(".set-gallery button").first().click();
+        await expect(page.locator(".viewer")).toBeVisible();
+        expect(await fits(page)).toEqual({ scrolls: false, wide: [] });
+      });
+
       test("the landing page", async ({ page }) => {
         await page.goto("/#/welcome");
         await expect(page.locator(".l-hero h1")).toBeVisible();

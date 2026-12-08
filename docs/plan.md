@@ -73,6 +73,12 @@ Order matters: free space first, then add providers. Designs: [ADR 0015](adr/001
 5. ◐ Japanese and other-language-only art: `art-index` accepts `BULK_TYPE=all_cards` and `INDEX_LANGS=ja`; the index has not been rebuilt with them yet, and no measurement exists. Phyrexian-language cards: the scanner compares art, not text, so they should work; the failures reported are unexplained until the cards are measured
 6. ☐ Build a test set from tester reports (cards that failed: Japanese showcase frames, Phyrexian, alternate art) and measure with `scan-eval`
 
+## Set explorer ◐
+
+- ✓ Browse sets and see each one as a gallery of art or cards, with search and filters (`#/sets`)
+- ☐ Artist names and search by artist (needs a column and an import change)
+- ☐ Mark the cards of a set that are in your collection
+
 ## Phase 5d — Reports from the first testers ◐
 - ◐ Cards printed under another name (Paradise Chocobo for Birds of Paradise, World at War, Battle of Olympus): `printings.flavor_name` (migration `0003`), filled by the catalog import; the deck-list import and the card search find the card by it. Needs migration `0003` applied **before** the API is deployed, and a catalog import run afterwards to fill the names
 - ✓ Change the art of a card inside a deck (a strip of printings per card, `PUT /decks/:id/cards` with `printingId`)

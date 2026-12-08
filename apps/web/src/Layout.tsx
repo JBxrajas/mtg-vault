@@ -5,6 +5,7 @@ import { LOCALE_NAME, LOCALES, setLocale, useI18n } from "./i18n";
 
 const NAV = [
   { to: "/search", label: "nav.search", hint: "nav.search.hint" },
+  { to: "/sets", label: "nav.sets", hint: "nav.sets.hint" },
   { to: "/collection", label: "nav.collection", hint: "nav.collection.hint" },
   { to: "/decks", label: "nav.decks", hint: "nav.decks.hint" },
   { to: "/scan", label: "nav.scan", hint: "nav.scan.hint" },
@@ -36,7 +37,7 @@ export function Layout() {
           </Link>
           <nav className="nav" aria-label={t("nav.aria")}>
             {NAV.map((item) => (
-              <Link key={item.to} to={item.to} title={t(item.hint)} activeOptions={{ exact: true }}>
+              <Link key={item.to} to={item.to} title={t(item.hint)} activeOptions={{ exact: item.to !== "/sets" }}>
                 {t(item.label)}
               </Link>
             ))}

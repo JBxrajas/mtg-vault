@@ -1,4 +1,4 @@
-import type { CardLookup, CardSearchResult, Color, PrintingSummary } from "@mtg-vault/shared";
+import type { CardLookup, CardSearchResult, Color, PrintingSummary, SetCard, SetSummary } from "@mtg-vault/shared";
 
 export const API_URL: string =
   import.meta.env.VITE_API_URL ??
@@ -47,4 +47,16 @@ export async function lookupCards(ids: string[], signal?: AbortSignal): Promise<
   const res = await fetch(url, { signal });
   if (!res.ok) throw new Error(`Could not look up the cards (${res.status})`);
   return ((await res.json()) as { cards: CardLookup[] }).cards;
+}
+
+export async function fetchSets(signal?: AbortSignal): Promise<SetSummary[]> {
+  const res = await fetch(new URL("/sets", API_URL), { signal });
+  if (!res.ok) throw new Error(`Could not load the sets (${res.status})`);
+  return ((await res.json()) as { sets: SetSummary[] }).sets;
+}
+
+export async function fetchSetCards(code: string, signal?: AbortSignal): Promise<SetCard[]> {
+  const res = await fetch(new URL(`/sets/${encodeURIComponent(code)}/cards`, API_URL), { signal });
+  if (!res.ok) throw new Error(`Could not load the set (${res.status})`);
+  return ((await res.json()) as { cards: SetCard[] }).cards;
 }

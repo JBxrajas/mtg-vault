@@ -13,11 +13,13 @@ import {
   itemIdParamSchema,
   oracleIdParamSchema,
   registerSchema,
+  setCodeParamSchema,
   syntheticEmail,
   updateCollectionItemSchema,
   type CurrentUser,
 } from "@mtg-vault/shared";
 import { Hono } from "hono";
+import { compress } from "hono/compress";
 import { cors } from "hono/cors";
 import { createMiddleware } from "hono/factory";
 import { getAuth } from "./auth.js";
@@ -26,6 +28,7 @@ import { addDeckCard, createDeck, deleteDeck, getDeck, importDeckRows, listDecks
 import { HttpError, addItem, getCollectionId, listItems, removeItem, updateItem } from "./collection.js";
 import { importRows } from "./import.js";
 import { artIndexUrl } from "./art-index.js";
+import { listSetCards, listSets } from "./sets.js";
 import { allowedOrigins } from "./origins.js";
 
 type Env = { Variables: { userId: string } };
@@ -62,6 +65,22 @@ app.get("/cards/:oracleId/printings", zValidator("param", oracleIdParamSchema), 
   const printings = await listPrintings(c.req.valid("param").oracleId);
   if (printings.length === 0) return c.json({ error: "Card not found" }, 404);
   return c.json({ printings });
+});
+
+// The set explorer. The catalog changes once a week, so a browser may keep these for an hour. Compressed here, not
+// only by the CDN: the largest set is about 4.5 MB of JSON, the size limit of a Vercel function's answer.
+app.use("/sets", compress());
+app.use("/sets/*", compress());
+app.get("/sets", async (c) => {
+  c.header("Cache-Control", "public, max-age=3600");
+  return c.json({ sets: await listSets() });
+});
+
+app.get("/sets/:code/cards", zValidator("param", setCodeParamSchema), async (c) => {
+  const cards = await listSetCards(c.req.valid("param").code);
+  if (cards.length === 0) return c.json({ error: "Set not found" }, 404);
+  c.header("Cache-Control", "public, max-age=3600");
+  return c.json({ cards });
 });
 
 /**
