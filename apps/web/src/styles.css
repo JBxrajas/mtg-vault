@@ -1419,39 +1419,6 @@ button.art-tile.on {
 }
 
 /* Commander bar: the chosen commander stays in view under the top bar while the deck scrolls. */
-.commander-bar {
-  position: sticky;
-  top: var(--topbar-h);
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  margin: 0.6rem 0;
-  padding: 0.4rem 0.7rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.commander-bar img {
-  width: 2.6rem;
-  height: 2.6rem;
-  border-radius: 50%;
-  object-fit: cover;
-  flex: none;
-}
-.commander-bar .commander-names {
-  min-width: 0;
-  flex: 1;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.commander-bar .commander-names small {
-  display: block;
-  font-weight: 400;
-  color: var(--muted, inherit);
-}
 
 /* Card thumbnail with a bigger view: hover on a computer, an enlarge button under the image on a phone. */
 .thumb-wrap {
@@ -2265,65 +2232,6 @@ button.art-tile.on {
 }
 
 /* Deck page: hero, composition, tools and the two-column layout */
-.deck-hero {
-  position: relative;
-  display: grid;
-  gap: 0.5rem;
-  margin: 0 0 1rem;
-  padding: 1.1rem 1.25rem 1.25rem;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-.deck-hero.has-art {
-  min-height: 13rem;
-  align-content: end;
-  border-color: transparent;
-  background:
-    linear-gradient(180deg, rgb(10 9 20 / 0.35) 0%, rgb(10 9 20 / 0.7) 50%, rgb(10 9 20 / 0.95) 100%),
-    var(--hero-art) center 30% / cover no-repeat,
-    #1a1930;
-  /* Without this the shade stops inside the transparent border and the bare art shows along the edges. */
-  background-origin: border-box;
-  color: #fff;
-  text-shadow: 0 1px 3px rgb(0 0 0 / 65%);
-}
-.deck-hero h1 {
-  margin: 0;
-  font-size: clamp(1.6rem, 4vw, 2.3rem);
-  line-height: 1.15;
-}
-.deck-hero .hero-back {
-  justify-self: start;
-  margin-bottom: auto;
-  font-size: 0.9rem;
-}
-.deck-hero.has-art .hero-back,
-.deck-hero.has-art .count,
-.deck-hero.has-art .subtitle {
-  color: rgb(255 255 255 / 88%);
-}
-.deck-hero .deck-meta {
-  margin: 0;
-}
-.deck-hero.has-art .badge {
-  background: rgb(0 0 0 / 55%);
-  color: #fff;
-  text-shadow: none;
-}
-.badge.warn {
-  background: color-mix(in srgb, var(--danger) 18%, transparent);
-  color: var(--danger);
-}
-.deck-hero.has-art .badge.warn {
-  background: rgb(198 40 40 / 75%);
-  color: #fff;
-}
-.deck-hero .deck-progress {
-  height: 0.55rem;
-}
 .type-split {
   display: grid;
   gap: 0.45rem;
@@ -2388,36 +2296,6 @@ button.art-tile.on {
 .deck-layout > * {
   min-width: 0;
 }
-.deck-side .fold {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.deck-side .fold > summary {
-  padding: 0.7rem 1rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-@media (min-width: 1000px) {
-  .deck-layout {
-    grid-template-columns: minmax(0, 1fr) 24rem;
-  }
-  .deck-side {
-    order: 2;
-    position: sticky;
-    top: calc(var(--topbar-h) + 4.5rem);
-    max-height: calc(100vh - var(--topbar-h) - 5.5rem);
-    overflow-y: auto;
-  }
-  .deck-side .fold {
-    border: 0;
-    background: none;
-  }
-  .deck-side .fold > summary {
-    display: none;
-  }
-}
-
 /* Editing a stack of the collection */
 .stack-editor {
   grid-column: 1 / -1;
@@ -2851,4 +2729,323 @@ button.art-tile.on {
   .deck-main .group-title {
     margin: 0.5rem 0 0.25rem;
   }
+}
+
+/* The header's content lines up with the widest page. */
+@media (min-width: 720px) {
+  .topbar {
+    padding-inline: max(1.5rem, calc((100% - 80rem) / 2 + 1rem));
+  }
+}
+
+/* Deck header on a computer: low, and in view while the deck scrolls. */
+.deck-bar {
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: -0.5rem 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.deck-bar.has-art {
+  border-color: transparent;
+  background:
+    linear-gradient(90deg, rgb(10 9 20 / 0.94) 0%, rgb(10 9 20 / 0.82) 60%, rgb(10 9 20 / 0.9) 100%),
+    var(--hero-art) center 30% / cover no-repeat,
+    #1a1930;
+  background-origin: border-box;
+  color: #fff;
+}
+.deck-bar-back {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: inherit;
+  font-size: 1.6rem;
+  text-decoration: none;
+}
+.deck-bar-title {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.deck-bar h1 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deck-bar-commander {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.deck-bar-size {
+  display: grid;
+  gap: 0.25rem;
+  width: 8rem;
+}
+.deck-bar.has-art .deck-bar-commander,
+.deck-bar.has-art .count {
+  color: rgb(255 255 255 / 85%);
+}
+.deck-bar.has-art .badge {
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+}
+.deck-bar.has-art .badge.warn {
+  background: rgb(198 40 40 / 75%);
+}
+.deck-bar.has-art .count.over {
+  color: #ff8a8a;
+}
+.deck-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.deck-bar .deck-view {
+  margin: 0;
+}
+.deck-bar .deck-view button.on {
+  color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+.deck-bar-menu {
+  width: 2.75rem;
+  padding: 0;
+  font-size: 1.3rem;
+}
+
+@media (min-width: 720px) {
+  .deck-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0 0.75rem;
+  }
+  .deck-toolbar .add-cards {
+    flex: 1 1 18rem;
+    margin: 0;
+  }
+  .deck-toolbar .tabs-row {
+    margin: 0;
+  }
+  .deck-toolbar .added:empty {
+    margin: 0;
+  }
+}
+.deck-side,
+.deck-preview {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .deck-layout.with-panel {
+    grid-template-columns: 19rem minmax(0, 1fr);
+  }
+  .deck-layout.with-preview {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+  .deck-side {
+    display: grid;
+    /* Without this the column grows to its widest content and covers the cards. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  .deck-side .analysis {
+    margin: 0;
+  }
+  .deck-preview {
+    position: sticky;
+    top: calc(var(--topbar-h) + 5rem);
+    display: grid;
+    gap: 0.4rem;
+    justify-items: start;
+  }
+  /* Analysis is already beside the cards. */
+  .deck-bar-analysis.beside {
+    display: none;
+  }
+}
+.deck-side-art {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius);
+  aspect-ratio: 626 / 457;
+  object-fit: cover;
+}
+.deck-preview img,
+.deck-preview-empty {
+  display: block;
+  width: 100%;
+  aspect-ratio: 488 / 680;
+  border-radius: 4.5% / 3.3%;
+}
+.deck-preview-empty {
+  padding: 0.75rem;
+  background: var(--surface-2);
+  font-weight: 700;
+}
+.deck-preview button:last-child {
+  justify-self: stretch;
+}
+
+/* Groups side by side, by view. */
+.deck-groups > section {
+  break-inside: avoid;
+}
+@media (min-width: 720px) {
+  .deck-groups.view-list {
+    columns: 22rem 2;
+    column-gap: 1rem;
+  }
+  .deck-groups .group-title {
+    margin: 0.75rem 0 0.35rem;
+  }
+}
+.deck-groups.view-columns {
+  columns: 13rem 4;
+  column-gap: 1rem;
+}
+.view-columns .group-title {
+  padding-bottom: 0.2rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+.deck-groups.view-stacks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0.75rem;
+  align-items: start;
+}
+.view-stacks .group-title {
+  font-size: 0.85rem;
+}
+/* One line per card with the pointer in mind: lower than a finger needs. */
+@media (min-width: 720px) {
+  .deck-line .line-open {
+    min-height: 2.25rem;
+  }
+}
+.line-count {
+  flex: none;
+  min-width: 1.2rem;
+  color: var(--muted);
+}
+.deck-names,
+.deck-stack {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.deck-names[hidden] {
+  display: none;
+}
+.deck-names button {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-height: 1.65rem;
+  padding: 0 0.25rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-size: 0.85rem;
+  text-align: left;
+}
+.deck-names button:hover:not(:disabled),
+.deck-names button:focus-visible {
+  background: var(--surface-2);
+}
+.deck-names .mana {
+  flex: none;
+  flex-wrap: nowrap;
+  zoom: 0.8;
+}
+.deck-names li.has-problem button {
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+.missing-dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+/* Every card but the last shows only its title bar. */
+.deck-stack li {
+  overflow: hidden;
+  border-radius: 8px 8px 0 0;
+  aspect-ratio: 1000 / 170;
+}
+.deck-stack li:last-child {
+  overflow: visible;
+  aspect-ratio: auto;
+}
+.deck-stack button {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 488 / 680;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 4.5% / 3.3%;
+  text-align: left;
+}
+.deck-stack img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.deck-stack .tile-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.deck-stack li.has-problem button {
+  outline: 2px solid var(--danger);
+  outline-offset: -2px;
+}
+/* Near the top, where the title bar is the part that shows. */
+.deck-stack .tile-qty {
+  top: 0.2rem;
+  right: 1.4rem;
+  bottom: auto;
+}
+.deck-stack .missing-dot {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.4rem;
+  box-shadow: 0 0 0 2px rgb(8 7 20 / 80%);
+}
+@media (min-width: 720px) {
+  .deck-line .thumb-wrap,
+  .deck-line .thumb-wrap > img:not(.floating-preview),
+  .deck-line .thumb-wrap > .thumb-ph {
+    width: 1.3rem;
+  }
+}
+.deck-side .analysis-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.deck-side .analysis-stats .stat {
+  min-width: 0;
+  padding: 0.5rem;
+  overflow-wrap: anywhere;
 }

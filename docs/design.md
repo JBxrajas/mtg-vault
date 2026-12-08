@@ -49,7 +49,8 @@ Themes: system by default, or forced with `data-theme`. `data-bg` tints the page
 
 - A long list of cards is **one line per card** (picture, name, a few facts) or a **gallery**, never a block of controls per card.
 - Everything that acts on one item goes in its **sheet** (`DeckSheet`): from the bottom on a phone, centered on a computer, closed by Escape, the × or a tap outside. The destructive action is last and apart, and can be undone.
-- On a phone, rarely used tools go behind one **⋯** button so the content starts on the first screen.
+- Rarely used tools go behind one **⋯** button so the content starts on the first screen.
+- On a computer, lines that are only pressed with a pointer may be lower than 44 px (down to 26 px in the deck's *Columns* view); the phone layout may not.
 
 ## Layout
 
@@ -63,6 +64,6 @@ Plain, short, in the user's terms. An error says what happened and what to do, i
 
 ## Cards with art behind them
 
-Deck tiles and the deck hero lay a shade over the commander's art. Set `background-origin: border-box` on them:
+Deck tiles and the deck header on a computer lay a shade over the commander's art. Set `background-origin: border-box` on them:
 with a transparent border, the default leaves the bare art showing along the edges. An action on top of such a card
 (Delete) gets its own row inside the card's padding and never covers the progress bar.

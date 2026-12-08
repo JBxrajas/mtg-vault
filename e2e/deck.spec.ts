@@ -14,7 +14,7 @@ test("the page does not scroll sideways", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("the commander bar stays in view below the top bar while the deck scrolls", async ({ page }, info) => {
+test("the commander stays in view below the top bar while the deck scrolls", async ({ page }, info) => {
   onlyDesktop(info.project.name);
   await page.goto("/#/decks/d1");
   const bar = page.getByRole("region", { name: "Deck commander" });
@@ -38,7 +38,7 @@ test("the commander bar stays in view below the top bar while the deck scrolls",
   expect(covered).toBe(false);
 });
 
-test("the commander bar is still there on the other board tabs", async ({ page }, info) => {
+test("the commander is still there on the other board tabs", async ({ page }, info) => {
   onlyDesktop(info.project.name);
   await page.goto("/#/decks/d1");
   await page.getByRole("button", { name: /Sideboard/ }).click();
@@ -102,7 +102,8 @@ test("a group folds away", async ({ page }) => {
   await expect(rows).toBeHidden();
 });
 
-test("the view switch lines up with Collapse all", async ({ page }) => {
+test("on a phone the view switch lines up with Collapse all", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "on a computer the switch is in the header");
   await page.goto("/#/decks/d1");
   await expect(page.locator(".deck-line").first()).toBeVisible();
   const middle = async (selector: string) => {
@@ -111,3 +112,33 @@ test("the view switch lines up with Collapse all", async ({ page }) => {
   };
   expect(Math.abs((await middle(".deck-view ~ div > button.link")) - (await middle(".deck-view")))).toBeLessThanOrEqual(2);
 });
+
+const views = [
+  ["Panel", ".deck-line"],
+  ["Columns", ".deck-names li"],
+  ["Stacks", ".deck-stack li"],
+  ["Gallery", ".deck-tile"],
+] as const;
+
+for (const [name, item] of views) {
+  test(`on a computer the ${name} view starts on the first screen and fits the window`, async ({ page }, info) => {
+    onlyDesktop(info.project.name);
+    await page.goto("/#/decks/d1");
+    await page.getByRole("button", { name, exact: true }).click();
+    // The first card used to start about 700 px down.
+    expect((await page.locator(item).first().boundingBox())!.y).toBeLessThan(420);
+    const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    expect(await fits()).toBe(true);
+    // Whatever is beside the cards stays beside them.
+    const clear = await page.evaluate(() => {
+      const side = document.querySelector(".deck-side, .deck-preview");
+      if (!side) return true;
+      const edge = document.querySelector(".deck-main")!.getBoundingClientRect().left;
+      return [side, ...side.querySelectorAll("*")].every((el) => el.getBoundingClientRect().right <= edge);
+    });
+    expect(clear).toBe(true);
+    await page.setViewportSize({ width: 800, height: 800 });
+    await expect(page.locator(item).first()).toBeVisible();
+    expect(await fits()).toBe(true);
+  });
+}
