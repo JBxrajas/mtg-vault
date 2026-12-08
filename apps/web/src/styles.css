@@ -720,7 +720,6 @@ button.link {
 }
 .deck-card:hover {
   border-color: var(--primary);
-  transform: translateY(-2px);
 }
 /* The commander's art as the card background, darkened so the text stays readable on any art. */
 .deck-card.has-art {
@@ -729,6 +728,7 @@ button.link {
     linear-gradient(180deg, rgb(10 9 20 / 0.15) 0%, rgb(10 9 20 / 0.55) 55%, rgb(10 9 20 / 0.92) 100%),
     var(--deck-art) center 25% / cover no-repeat,
     #1a1930;
+  background-origin: border-box;
   color: #fff;
   text-shadow: 0 1px 3px rgb(0 0 0 / 70%);
 }
@@ -2285,6 +2285,8 @@ button.art-tile.on {
     linear-gradient(180deg, rgb(10 9 20 / 0.35) 0%, rgb(10 9 20 / 0.7) 50%, rgb(10 9 20 / 0.95) 100%),
     var(--hero-art) center 30% / cover no-repeat,
     #1a1930;
+  /* Without this the shade stops inside the transparent border and the bare art shows along the edges. */
+  background-origin: border-box;
   color: #fff;
   text-shadow: 0 1px 3px rgb(0 0 0 / 65%);
 }
@@ -2448,14 +2450,26 @@ button.art-tile.on {
   gap: 0.5rem;
 }
 
-/* Delete button on a deck card: sits in the corner, outside the link so it never opens the deck. */
+/* Delete button on a deck card: shares the bottom row with the card count, outside the link so it never opens the
+   deck. The list item lifts on hover, so the button moves with the card. */
 .deck-list > li {
   position: relative;
+  transition: transform 0.15s;
+}
+.deck-list > li:hover {
+  transform: translateY(-2px);
+}
+.deck-list .deck-count {
+  display: flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding-right: 6rem;
 }
 .deck-delete {
   position: absolute;
-  right: 0.6rem;
-  bottom: 0.6rem;
+  /* The card's padding plus its border. */
+  right: calc(1rem + 1px);
+  bottom: calc(1rem + 1px);
   min-height: 2.25rem;
   padding: 0.2rem 0.7rem;
   font-size: 0.8rem;
@@ -2498,6 +2512,10 @@ button.art-tile.on {
 }
 .deck-view button {
   min-height: 2.75rem;
+}
+/* As tall as the switch beside it, so the two line up. */
+.deck-main .deck-view ~ div > button.link {
+  min-height: calc(3.15rem + 2px);
 }
 .deck-rows.compact {
   /* A long name must be cut off, not widen the column past the window. */
